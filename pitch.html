@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Amplop — Pitch</title><style>body{margin:0;background:#0b0e11;color:#fff;font-family:system-ui;text-align:center}canvas{width:min(1280px,100vw);height:auto}button{background:#f0b90b;border:0;border-radius:12px;padding:14px 22px;font-weight:800;font-size:18px;cursor:pointer;margin:16px}a{color:#f0b90b;font-size:20px}</style></head><body>
+<canvas id="c" width="1280" height="720"></canvas><br><button id="rec">▶ Record pitch video (48s)</button><span id="dl"></span>
+<script>
+const slides=[
+["✉️ Amplop","Private gifting & payroll for AnomaPay","Send a gift, not your financial history.","BNB Chain Privacy Hackathon · AnomaPay track"],
+["The problem","Public transfers reveal everything","Who paid whom. How much. Forever.","Gifts, THR, tips, donations and salaries all leak."],
+["The idea","An envelope for onchain money","Amplop = Indonesian for envelope.","Turn a Pay Address into a shareable gift card link + QR."],
+["How it works","1. Recipient shares Pay Address","2. Sender creates an Amplop card","3. Sender pays privately in AnomaPay · 4. Recipient claims"],
+["Built-in safety","Pay Address validation, locally","135 bytes Base64URL + CRC32 checksum","Typos are caught before money moves. Demo mode needs no wallet."],
+["Payroll too","Private team payouts in minutes","Validate every address · totals · CSV export","One private card link per person. Amounts never leave the tab."],
+["Privacy by design","No server. No custody. No keys.","Card data lives in the URL fragment only.","Settlement is shielded inside AnomaPay on BNB Chain."],
+["Zero capital","One HTML file. GitHub Pages. $0.","ilhamzjr.github.io/amplop-anomapay","github.com/Ilhamzjr/amplop-anomapay — try it now."]];
+const cv=document.getElementById('c'),x=cv.getContext('2d');let start=null;
+function wrap(t,y,size,color,bold){x.fillStyle=color;x.font=(bold?'800 ':'400 ')+size+'px system-ui';x.textAlign='center';x.fillText(t,640,y)}
+function draw(now){if(start===null)start=now;const t=(now-start)/1000;const i=Math.min(slides.length-1,Math.floor(t/6));const p=(t%6)/6;
+const g=x.createLinearGradient(0,0,1280,720);g.addColorStop(0,'#141a22');g.addColorStop(1,'#2a1d00');x.fillStyle=g;x.fillRect(0,0,1280,720);
+x.fillStyle='#f0b90b';x.fillRect(0,690,1280*(t/48),30);
+const s=slides[i],a=Math.min(1,p*4);x.globalAlpha=a;
+wrap(s[0],210,84,'#f0b90b',true);wrap(s[1],320,46,'#ffffff',true);wrap(s[2],410,36,'#d7dee8');wrap(s[3],480,32,'#a7b0bc');
+x.globalAlpha=1;wrap('Amplop · AnomaPay · BNB Chain',650,24,'#8a94a3');
+if(t<48)requestAnimationFrame(draw);else{start=null;requestAnimationFrame(draw)}}
+requestAnimationFrame(draw);
+document.getElementById('rec').onclick=()=>{start=null;const stream=cv.captureStream(30);const rec=new MediaRecorder(stream,{mimeType:'video/webm',videoBitsPerSecond:4000000});const chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{const url=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));document.getElementById('dl').innerHTML='<a download="amplop-pitch.webm" href="'+url+'">⬇ Download amplop-pitch.webm</a>'};rec.start();document.getElementById('rec').textContent='● Recording… 48s';setTimeout(()=>{rec.stop();document.getElementById('rec').textContent='▶ Record again'},48500)};
+</script></body></html>
