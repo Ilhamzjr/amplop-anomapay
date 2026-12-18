@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amplop — Private Gifting & Payroll for AnomaPay</title>
+<meta name="description" content="Create private gift and payroll links for AnomaPay on BNB Chain. Client-side only, zero capital, no keys, no custody.">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#0b0e11;--card:#151a21;--line:#2b333f;--txt:#f4f6f8;--mut:#a7b0bc;--y:#f0b90b;--r:#ff3b30;--g:#2ebd85}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#3a2c00,transparent),radial-gradient(800px 500px at -10% 20%,#3a0d0b,transparent),var(--bg);color:var(--txt)}
+a{color:var(--y)}header,main,footer{max-width:1120px;margin:auto;padding:24px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px}.logo{font-weight:900;font-size:28px}.logo span{color:var(--y)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--mut);font-size:13px}
+h1{font-size:clamp(38px,6vw,68px);line-height:1.02;margin:42px 0 16px;max-width:900px}h1 em{color:var(--y);font-style:normal}
+.lead{font-size:19px;color:var(--mut);max-width:780px;line-height:1.6}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin:26px 0}
+.card{background:linear-gradient(180deg,#1a212b,#12171f);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 50px #0006}
+label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}input,select,textarea{width:100%;background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+button,.btn{display:inline-block;background:var(--y);color:#111;border:0;border-radius:12px;padding:12px 18px;font-weight:800;cursor:pointer;text-decoration:none;margin:8px 8px 0 0}
+button.alt,.btn.alt{background:#232b36;color:var(--txt);border:1px solid var(--line)}button.red{background:var(--r);color:#fff}
+.ok{color:var(--g)}.bad{color:#ff7b72}.mut{color:var(--mut);line-height:1.6}.small{font-size:13px}.mono{font-family:ui-monospace,monospace;word-break:break-all;background:#0d1117;border:1px solid var(--line);border-radius:12px;padding:12px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.gift{background:linear-gradient(135deg,#f0b90b,#ff8a00 55%,#ff3b30);color:#161006;border-radius:24px;padding:28px}.gift .amt{font-size:52px;font-weight:950}
+#qr svg{width:190px;height:190px;background:#fff;border-radius:14px;padding:8px}.hide{display:none}footer{color:var(--mut);font-size:14px;line-height:1.7}
+</style></head><body>
+<header><nav><div class="logo">✉️ Amplop<span>.</span></div><div class="pill">BNB Chain Privacy Hackathon · AnomaPay track · modal nol / zero capital</div></nav>
+<h1>Send a gift, not your <em>financial history.</em></h1>
+<p class="lead">Amplop turns an AnomaPay Pay Address into a shareable private-gifting and payroll link for BNB Chain. No server, no custody, no private keys, no sign-up — the card data lives only in the URL fragment (<b>#</b>), which browsers never send to a server. Settlement happens inside AnomaPay, where sender, recipient and amount stay shielded.</p>
+<p><a class="btn" href="#create">Create an Amplop</a><a class="btn alt" href="https://anomapay.app/" target="_blank" rel="noopener">Open AnomaPay ↗</a><a class="btn alt" href="https://docs.anoma.net/anoma-pay-introduction" target="_blank" rel="noopener">AnomaPay docs ↗</a></p></header>
+<main>
+<section id="giftView" class="card hide"></section>
+<section class="grid">
+<div class="card" id="create"><h2>🎁 1 · Create a private gift</h2><p class="mut">For birthdays, THR / red envelopes, tips, donations and community rewards — without posting who paid whom, or how much, on a public explorer.</p>
+<label>From (display name)</label><input id="from" placeholder="e.g. Ilham">
+<label>To (display name)</label><input id="to" placeholder="e.g. Sari">
+<label>Recipient AnomaPay Pay Address</label><textarea id="addr" rows="3" placeholder="Paste the recipient's Pay Address (180-char Base64URL)"></textarea>
+<div id="addrStatus" class="small mut">Format check runs locally: 135 bytes = 33+33+33 public keys + 32-byte nullifier commitment + 4-byte CRC32.</div>
+<button class="alt" onclick="demoAddr()">Use a demo address</button>
+<label>Amount</label><input id="amount" type="number" min="0" step="any" placeholder="25">
+<label>Token</label><select id="token"><option>USDC</option><option>USDT</option><option>BNB</option><option>ETH</option><option>DAI</option></select>
+<label>Occasion</label><select id="occasion"><option>🎁 Gift</option><option>🧧 THR / red envelope</option><option>🎂 Birthday</option><option>💼 Payroll</option><option>🙏 Donation</option><option>🏆 Community reward</option><option>🔁 Recurring allowance</option></select>
+<label>Frequency</label><select id="freq"><option>One-time</option><option>Weekly</option><option>Monthly</option></select>
+<label>Message</label><textarea id="msg" rows="2" placeholder="Selamat! This one is just between us."></textarea>
+<button onclick="makeGift()">Create shareable link</button>
+<div id="out" class="hide"><label>Your Amplop link — share it privately</label><div class="mono" id="link"></div><div id="qr"></div>
+<button class="alt" onclick="copyText(document.getElementById('link').textContent)">Copy link</button><a class="btn alt" id="wa" target="_blank" rel="noopener">WhatsApp</a><a class="btn alt" id="tg" target="_blank" rel="noopener">Telegram</a><a class="btn alt" id="preview" target="_blank" rel="noopener">Preview card</a></div></div>
+<div class="card"><h2>🛡️ Why private gifting?</h2><table><tr><th></th><th>Public transfer</th><th>Via AnomaPay</th></tr>
+<tr><td>Sender ↔ recipient link</td><td>Visible forever</td><td class="ok">Shielded</td></tr>
+<tr><td>Amount</td><td>Visible</td><td class="ok">Shielded</td></tr>
+<tr><td>Salary / gift size</td><td>Anyone can compare</td><td class="ok">Known only to both sides</td></tr>
+<tr><td>Compliance</td><td>—</td><td>Viewing keys can be shared selectively</td></tr></table>
+<p class="mut">AnomaPay is a shielded pool on EVM chains including BNB Chain: deposit, transfer and withdraw with sender, recipient and amount hidden, while remaining compliant through viewing keys. Amplop is the friendly front door — cards, links, QR and payroll batches — for people who will never read a cryptography paper.</p>
+<h3>How it works</h3><ol class="mut"><li>Recipient shares their Pay Address from AnomaPay.</li><li>Amplop validates its format + CRC32 checksum locally and builds a gift card link.</li><li>Sender opens AnomaPay and sends privately to that Pay Address.</li><li>Recipient opens the card, then checks / withdraws in AnomaPay.</li></ol>
+<p class="small mut">⚠️ Honest limits: Amplop never holds funds and cannot move money by itself. Anyone holding a card link can read the card (not the funds), so share it privately like cash in an envelope.</p></div>
+</section>
+<section class="card"><h2>💼 2 · Private payroll & recurring planner</h2><p class="mut">Plan a whole team payout locally, validate every Pay Address, export CSV for your records, and generate one private card link per person. Amounts never leave this browser tab.</p>
+<table id="payTable"><thead><tr><th>Name</th><th>Pay Address</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+<button class="alt" onclick="addRow()">+ Add person</button><button class="alt" onclick="demoPayroll()">Load demo team</button>
+<label>Token</label><select id="payToken"><option>USDC</option><option>USDT</option><option>BNB</option></select>
+<p><b>Total:</b> <span id="payTotal">0</span> <span id="payTokenLbl">USDC</span> · <span id="payCount">0</span> people</p>
+<button onclick="exportCsv()">Export CSV</button><button onclick="batchLinks()">Generate card links</button><div id="batch" class="mono hide"></div></section>
+<section class="grid"><div class="card"><h2>🔐 Privacy by design</h2><ul class="mut"><li>No backend, analytics, cookies or accounts.</li><li>Card data in URL fragment only — not sent to GitHub Pages or any server.</li><li>Pay Address validation (length + CRC32) catches typos before money moves.</li><li>No private keys ever requested. If a page asks for yours, close it.</li></ul></div>
+<div class="card"><h2>🗺️ Roadmap</h2><ul class="mut"><li>Deep-link prefill into AnomaPay send flow when available.</li><li>Anoma App SDK (@anomaorg/anoma-app-sdk) in-browser Pay Address generation.</li><li>Telegram mini-app + scheduled recurring reminders.</li><li>Viewing-key receipt sharing for payroll audits.</li></ul></div>
+<div class="card"><h2>❓ FAQ</h2><p class="mut"><b>Does Amplop custody funds?</b> No.<br><b>What does it cost?</b> Zero — static hosting, client-side only.<br><b>Which chain?</b> Built for AnomaPay on BNB Chain.<br><b>Is the demo address real?</b> No — it only demonstrates format validation. Never send funds to it.</p></div></section>
+</main><footer>Amplop — built for the BNB Chain Privacy Hackathon, AnomaPay track. Open source, zero-capital, client-side only. Not affiliated with Anoma or BNB Chain. Always verify addresses inside AnomaPay before sending.</footer>
+<script>
+const $=id=>document.getElementById(id);
+function b64uToBytes(s){s=s.trim().replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);return Uint8Array.from(bin,c=>c.charCodeAt(0))}
+function bytesToB64u(b){let bin='';b.forEach(x=>bin+=String.fromCharCode(x));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(bytes){let c=0xFFFFFFFF;for(const b of bytes)c=CRC_TABLE[(c^b)&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function validatePayAddress(s){try{if(!s||!/^[A-Za-z0-9_-]+={0,2}$/.test(s.trim()))return{ok:false,why:'not Base64URL'};const b=b64uToBytes(s);if(b.length!==135)return{ok:false,why:b.length+' bytes, expected 135'};const body=b.slice(0,131),tail=b.slice(131);const be=((tail[0]<<24)|(tail[1]<<16)|(tail[2]<<8)|tail[3])>>>0;const le=((tail[3]<<24)|(tail[2]<<16)|(tail[1]<<8)|tail[0])>>>0;const crc=crc32(body);if(crc!==be&&crc!==le)return{ok:false,why:'CRC32 checksum mismatch — likely a typo'};return{ok:true,why:'valid format + CRC32 ✓'}}catch(e){return{ok:false,why:'could not decode'}}}
+function demoAddress(){const b=new Uint8Array(135);crypto.getRandomValues(b.subarray(0,131));const crc=crc32(b.slice(0,131));b[131]=crc>>>24;b[132]=crc>>>16;b[133]=crc>>>8;b[134]=crc;return bytesToB64u(b)}
+function checkAddr(){const v=validatePayAddress($('addr').value);$('addrStatus').innerHTML=$('addr').value?('<span class="'+(v.ok?'ok':'bad')+'">'+(v.ok?'✅ ':'❌ ')+v.why+'</span>'):'Format check runs locally.';return v}
+$('addr').addEventListener('input',checkAddr);
+function demoAddr(){$('addr').value=demoAddress();checkAddr();$('addrStatus').innerHTML+=' <span class="mut">(demo only — not a real wallet)</span>'}
+function encGift(g){return bytesToB64u(new TextEncoder().encode(JSON.stringify(g)))}
+function giftLink(g){return location.origin+location.pathname+'#gift='+encGift(g)}
+function makeGift(){const v=checkAddr();if(!$('addr').value||!v.ok){alert('Enter a valid recipient Pay Address first (or use the demo address).');return}if(!Number($('amount').value)){alert('Enter an amount.');return}
+const g={f:$('from').value||'Someone',t:$('to').value||'Friend',a:$('addr').value.trim(),amt:$('amount').value,tok:$('token').value,occ:$('occasion').value,freq:$('freq').value,msg:$('msg').value};
+const link=giftLink(g);$('out').classList.remove('hide');$('link').textContent=link;$('preview').href=link;
+$('wa').href='https://wa.me/?text='+encodeURIComponent('✉️ You have a private Amplop: '+link);
+$('tg').href='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('✉️ You have a private Amplop');
+try{const qr=qrcode(0,'M');qr.addData(link);qr.make();$('qr').innerHTML=qr.createSvgTag({cellSize:4,margin:8})}catch(e){$('qr').innerHTML=''}}
+function copyText(t){navigator.clipboard.writeText(t).then(()=>alert('Copied ✓'))}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showGift(){const m=location.hash.match(/#gift=([A-Za-z0-9_-]+)/);if(!m)return;try{const g=JSON.parse(new TextDecoder().decode(b64uToBytes(m[1])));const v=validatePayAddress(g.a);
+$('giftView').classList.remove('hide');$('giftView').innerHTML='<div class="gift"><div>'+esc(g.occ)+' · '+esc(g.freq)+'</div><p>For <b>'+esc(g.t)+'</b>, from <b>'+esc(g.f)+'</b></p><div class="amt">'+esc(g.amt)+' '+esc(g.tok)+'</div><p>'+esc(g.msg)+'</p></div><h3>Claim privately in AnomaPay</h3><ol class="mut"><li>Open AnomaPay and sign in with your wallet.</li><li>Confirm this is your Pay Address: <span class="'+(v.ok?'ok':'bad')+'">'+v.why+'</span></li><li>Check your shielded balance, then withdraw to BNB Chain whenever you like.</li></ol><div class="mono">'+esc(g.a)+'</div><button class="alt" onclick="copyText(\''+esc(g.a)+'\')">Copy Pay Address</button><a class="btn" href="https://anomapay.app/" target="_blank" rel="noopener">Open AnomaPay ↗</a><p class="small mut">Amplop never holds funds. The transfer itself is shielded inside AnomaPay.</p>';window.scrollTo({top:0,behavior:'smooth'})}catch(e){}}
+function addRow(name,addr,amt){const tr=document.createElement('tr');tr.innerHTML='<td><input class="p-name" value="'+esc(name||'')+'" placeholder="Name"></td><td><input class="p-addr" value="'+esc(addr||'')+'" placeholder="Pay Address"></td><td><input class="p-amt" type="number" min="0" step="any" value="'+esc(amt||'')+'" placeholder="0"></td><td class="p-status small mut">—</td><td><button class="alt" onclick="this.closest(\'tr\').remove();payroll()">✕</button></td>';document.querySelector('#payTable tbody').appendChild(tr);tr.addEventListener('input',payroll);payroll()}
+function payrollRows(){return[...document.querySelectorAll('#payTable tbody tr')].map(tr=>({name:tr.querySelector('.p-name').value,addr:tr.querySelector('.p-addr').value.trim(),amt:Number(tr.querySelector('.p-amt').value)||0,tr}))}
+function payroll(){let total=0;const rows=payrollRows();rows.forEach(r=>{total+=r.amt;const s=r.tr.querySelector('.p-status');if(!r.addr){s.textContent='—';s.className='p-status small mut'}else{const v=validatePayAddress(r.addr);s.textContent=v.ok?'✅ valid':'❌ '+v.why;s.className='p-status small '+(v.ok?'ok':'bad')}});$('payTotal').textContent=total;$('payCount').textContent=rows.length;$('payTokenLbl').textContent=$('payToken').value}
+$('payToken').addEventListener('change',payroll);
+function demoPayroll(){document.querySelector('#payTable tbody').innerHTML='';[['Ayu',demoAddress(),1200],['Bima',demoAddress(),950],['Citra',demoAddress(),1500]].forEach(r=>addRow(...r))}
+function exportCsv(){const rows=payrollRows();const csv='name,pay_address,amount,token\n'+rows.map(r=>[r.name,r.addr,r.amt,$('payToken').value].join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='amplop-payroll.csv';a.click()}
+function batchLinks(){const rows=payrollRows().filter(r=>r.name&&validatePayAddress(r.addr).ok&&r.amt>0);if(!rows.length){alert('Add at least one person with a valid Pay Address and amount (try Load demo team).');return}$('batch').classList.remove('hide');$('batch').innerHTML=rows.map(r=>esc(r.name)+': '+esc(giftLink({f:'Payroll',t:r.name,a:r.addr,amt:r.amt,tok:$('payToken').value,occ:'💼 Payroll',freq:'Monthly',msg:'Your private payroll Amplop.'}))).join('<br><br>')}
+addRow();showGift();window.addEventListener('hashchange',showGift);
+</script></body></html>
